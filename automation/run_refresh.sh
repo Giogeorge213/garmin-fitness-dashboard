@@ -15,6 +15,8 @@
 #   SITE_BUCKET      CloudFront origin bucket (stack output BucketName)
 #   DISTRIBUTION_ID  CloudFront distribution id (stack output DistributionId)
 #   CHAT_API_URL     chat API url baked into the page (stack output ChatApiUrl)
+#   CARTO_KEY        CARTO Basemaps key for the map tiles (SSM
+#                    /garmin-dashboard/carto-key); read by render.py
 # Optional env (sensible defaults for the personal account):
 #   ANALYTICS_BUCKET default strava-analytics-989567198465
 #   STATE_PREFIX     default s3://$ANALYTICS_BUCKET/automation

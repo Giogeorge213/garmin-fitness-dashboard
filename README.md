@@ -93,8 +93,8 @@ No personal health or GPS data is committed. `.gitignore` excludes `pipeline/out
 pip install -r requirements.txt
 
 # build the site locally
-python pipeline/render.py --chat-api-url https://<your-api>/ask
-# open site/index.html
+python pipeline/render.py --chat-api-url https://<your-api>/ask --carto-key <key>
+# open site/index.html  (map tiles need a free key: https://carto.com/basemaps/apikey)
 
 # deploy the AWS stack
 cd cdk && npm install && npx cdk deploy

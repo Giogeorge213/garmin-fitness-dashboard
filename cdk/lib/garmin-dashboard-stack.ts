@@ -17,6 +17,8 @@ import * as ecs from 'aws-cdk-lib/aws-ecs';
 import * as events from 'aws-cdk-lib/aws-events';
 import * as targets from 'aws-cdk-lib/aws-events-targets';
 import * as logs from 'aws-cdk-lib/aws-logs';
+import * as ssm from 'aws-cdk-lib/aws-ssm';
+import * as ecr_assets from 'aws-cdk-lib/aws-ecr-assets';
 import * as path from 'path';
 
 export interface GarminDashboardStackProps extends cdk.StackProps {
@@ -241,6 +243,9 @@ export class GarminDashboardStack extends cdk.Stack {
       // Requires Docker/Finch locally at `cdk deploy` time to build + push to ECR.
       image: ecs.ContainerImage.fromAsset(path.join(__dirname, '..', '..'), {
         file: 'automation/Dockerfile',
+        // The task runs on Fargate's default X86_64. Pin the build so an image
+        // built on an Apple Silicon Mac isn't arm64 (exec format error at start).
+        platform: ecr_assets.Platform.LINUX_AMD64,
         // CDK fingerprints the asset by walking the source tree, and that walk
         // does NOT honor .dockerignore — so without `exclude` it walks the full
         // ~1.1GB repo (cdk/node_modules, .git, cdk.out) over the slow /mnt/c
@@ -257,6 +262,18 @@ export class GarminDashboardStack extends cdk.Stack {
         DISTRIBUTION_ID: distribution.distributionId,
         CHAT_API_URL: `${httpApi.apiEndpoint}/ask`,
         ANALYTICS_BUCKET,
+      },
+      // CARTO Basemaps key for the map tiles, read from SSM at task start so it
+      // stays out of git and survives every redeploy. Create it once before
+      // deploying (the task cannot start without it):
+      //   aws ssm put-parameter --name /garmin-dashboard/carto-key --type String \
+      //     --value <key> --profile personal
+      secrets: {
+        // forceDynamicReference: only the ARN is used, so skip the unused
+        // CloudFormation template parameter fromStringParameterName would add.
+        CARTO_KEY: ecs.Secret.fromSsmParameter(
+          ssm.StringParameter.fromStringParameterAttributes(this, 'CartoKey', {
+            parameterName: '/garmin-dashboard/carto-key', forceDynamicReference: true })),
       },
     });
 

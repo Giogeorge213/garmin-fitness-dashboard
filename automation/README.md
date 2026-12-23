@@ -44,7 +44,12 @@ EventBridge (weekly, Sun) ──▶ ECS RunTask (Fargate) ──▶ this contain
    ```
    aws s3 sync pipeline/out/raw s3://strava-analytics-989567198465/automation/raw-cache --profile personal
    ```
-4. **Deploy** the stack (adds the ECR image, Fargate task, and weekly schedule):
+4. **Store the map tile key** (free CARTO Basemaps key from
+   https://carto.com/basemaps/apikey; the task won't start without it):
+   ```
+   aws ssm put-parameter --name /garmin-dashboard/carto-key --type String --value <key> --profile personal
+   ```
+5. **Deploy** the stack (adds the ECR image, Fargate task, and weekly schedule):
    ```
    cd cdk && npx cdk deploy --profile personal
    ```

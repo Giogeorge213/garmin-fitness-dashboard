@@ -473,6 +473,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <script>
 const DATA = __DATA_JSON__;
 const CHAT_API_URL = "__CHAT_API_URL__";
+const CARTO_KEY = __CARTO_KEY_JSON__;
 </script>
 <script src="app.js"></script>
 </body>
@@ -662,9 +663,13 @@ async function drawMap() {
     minZoom: 2, worldCopyJump: false,
     maxBounds: [[-72, -180], [82, 180]], maxBoundsViscosity: 1.0,
   });
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png",
-    { maxZoom: 19, minZoom: 2, subdomains: "abcd", noWrap: true,
-      attribution: "\u00a9 OpenStreetMap \u00a9 CARTO" }).addTo(map);
+  // CARTO basemaps need an API key on every tile request (since late 2026);
+  // without one each tile is an "API KEY REQUIRED" watermark. render.py bakes
+  // the key into index.html as CARTO_KEY (--carto-key / CARTO_KEY env var).
+  L.tileLayer("https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?key=" +
+      encodeURIComponent(CARTO_KEY),
+    { maxZoom: 19, minZoom: 2, noWrap: true,
+      attribution: "\u00a9 OpenStreetMap contributors, \u00a9 CARTO" }).addTo(map);
 
   // Routes as lines (visible when you zoom into a region) + a fixed-size dot at
   // each start, so every location shows even in the zoomed-out overview.
@@ -705,10 +710,14 @@ async function drawMap() {
 """
 
 
-def build_html(data, chat_api_url, gh_repo, robots):
+def build_html(data, chat_api_url, gh_repo, robots, carto_key=""):
+    # JSON-encode the key as a JS string literal; escape "<" so no value can
+    # close the inline <script>.
+    carto_key_js = json.dumps(carto_key or "").replace("<", "\\u003c")
     return (HTML_TEMPLATE
             .replace("__DATA_JSON__", json.dumps(data, separators=(",", ":")))
             .replace("__CHAT_API_URL__", chat_api_url or "")
+            .replace("__CARTO_KEY_JSON__", carto_key_js)
             .replace("__GENERATED__", data["generated_at"])
             .replace("__GH_REPO__", gh_repo)
             .replace("__ROBOTS__", robots))
@@ -725,7 +734,13 @@ def main():
     ap.add_argument("--chat-api-url", default="")
     ap.add_argument("--gh-repo", default="Giogeorge213/garmin-fitness-dashboard")
     ap.add_argument("--robots", default="noindex", help="'noindex' (default) or 'index'")
+    ap.add_argument("--carto-key", default=os.environ.get("CARTO_KEY", ""),
+                    help="CARTO Basemaps API key for the map tiles (default: $CARTO_KEY). "
+                         "Free key: https://carto.com/basemaps/apikey")
     args = ap.parse_args()
+    if not args.carto_key:
+        print("WARNING: no CARTO key (--carto-key / CARTO_KEY); map tiles will show "
+              "an 'API KEY REQUIRED' watermark")
 
     d = args.data_dir
     activities = load_rows(os.path.join(d, "garmin_activities.csv"))
@@ -757,7 +772,7 @@ def main():
     with open(os.path.join(args.out_dir, "app.js"), "w", encoding="utf-8") as f:
         f.write(APP_JS)
     with open(os.path.join(args.out_dir, "index.html"), "w", encoding="utf-8") as f:
-        f.write(build_html(data, args.chat_api_url, args.gh_repo, args.robots))
+        f.write(build_html(data, args.chat_api_url, args.gh_repo, args.robots, args.carto_key))
 
     print(f"built {args.out_dir}/index.html  ({data['kpis']['total_activities']} activities, "
           f"{len(health)} health days)")
