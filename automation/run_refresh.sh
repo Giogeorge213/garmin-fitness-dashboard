@@ -47,7 +47,9 @@ aws s3 sync "$RAW_CACHE_S3" pipeline/out/raw --quiet
 
 # 1. Pull (incremental) + transform wellness/routes -------------------------
 pushd pipeline >/dev/null
-echo "-- pull activity details --"; python pull_activity_details.py
+# --refresh rebuilds the activity index every run. Without it the index cached
+# in the raw cache is reused forever and new activities never reach the map.
+echo "-- pull activity details --"; python pull_activity_details.py --refresh
 echo "-- pull wellness --";         python pull_wellness.py
 echo "-- transform wellness --";    python transform_wellness.py
 echo "-- transform routes -> ../site/routes.json --"

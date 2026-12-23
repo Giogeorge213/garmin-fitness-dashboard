@@ -27,6 +27,7 @@ Usage:
 import argparse
 import json
 import os
+from datetime import date
 
 from garmin_client import get_client, safe, polite_sleep
 
@@ -59,7 +60,7 @@ def load_or_build_index(g, start, end, refresh):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--start", default="2020-01-01")
-    ap.add_argument("--end", default="2026-12-31")
+    ap.add_argument("--end", default=date.today().isoformat())
     ap.add_argument("--refresh", action="store_true", help="rebuild the activity index")
     ap.add_argument("--splits", action=argparse.BooleanOptionalAction, default=True,
                     help="pull lap splits (default on; --no-splits to skip)")

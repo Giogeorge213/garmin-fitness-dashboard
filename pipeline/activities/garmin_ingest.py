@@ -4,11 +4,12 @@ Reuses cached token (no login). Writes raw JSON to out/garmin_activities_raw.jso
 """
 import json
 import os
+from datetime import date
 from garminconnect import Garmin
 
 TOKEN_DIR = os.path.expanduser("~/.garmin_tokens")
 START_DATE = "2020-01-01"
-END_DATE = "2026-12-31"   # safely covers "now"
+END_DATE = date.today().isoformat()
 
 def get_client():
     garmin = Garmin()
