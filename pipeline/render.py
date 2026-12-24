@@ -388,6 +388,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
             justify-content:space-between;align-items:flex-end;gap:16px}
   .hero h1{margin:0;font-family:var(--display);font-size:46px;font-weight:700;line-height:1;letter-spacing:.2px}
   .hero p{margin:8px 0 0;color:#b8b8b0;font-size:14px}
+  .hero .span{display:flex;flex-wrap:wrap;gap:6px 28px;margin:14px 0 10px}
+  .hero .span .v{font-family:var(--display);font-size:32px;font-weight:700;line-height:1;color:#fff}
+  .hero .span .k{color:#b8b8b0;font-size:13px;margin-top:2px}
   .hero a{color:#9cc3ea}
   .hero .race-now{text-align:right}
   .hero .race-now .t{font-family:var(--display);font-size:40px;font-weight:700;line-height:1;color:#fff}
@@ -434,15 +437,15 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <div class="in">
     <div>
       <h1>Garmin Fitness Dashboard</h1>
-      <p id="subtitle"></p>
-      <p style="margin-top:4px"><a href="https://github.com/__GH_REPO__" target="_blank" rel="noopener">View source on GitHub &rarr;</a></p>
+      <div class="span" id="subtitle"></div>
+      <p style="margin-top:0"><a href="https://github.com/__GH_REPO__" target="_blank" rel="noopener">View source on GitHub &rarr;</a></p>
     </div>
     <div class="race-now" id="raceNow" hidden></div>
   </div>
 </header>
 <div class="wrap">
 
-  <div class="label">Lifetime totals <span id="lifetimeSince" style="font-weight:400;color:var(--muted)"></span></div>
+  <div class="label">Lifetime totals</div>
   <section class="grid kpis" id="kpis"></section>
 
   <section class="card" id="commentaryCard" style="margin-bottom:16px">
@@ -518,11 +521,26 @@ function usDate(iso) {
   return p.length === 3 ? `${p[1]}/${p[2]}/${p[0]}` : iso;
 }
 
+// "2020-06-03" -> UTC midnight, so day counts don't shift with the viewer's time zone.
+const utc = iso => { const [y, m, d] = String(iso).slice(0, 10).split("-").map(Number); return Date.UTC(y, m - 1, d); };
+
 function subtitle() {
   const k = DATA.kpis;
-  $("subtitle").textContent = `${fmt(k.total_activities)} activities \u00b7 ${usDate(k.date_min)} \u2192 ${usDate(k.date_max)}`;
-  const since = $("lifetimeSince");
-  if (since && k.date_min) since.textContent = `(since ${usDate(k.date_min)})`;
+  // How long the data covers, shown big: days tracked, activities, start date.
+  const stats = [];
+  if (k.date_min && k.date_max) {
+    const days = Math.round((utc(k.date_max) - utc(k.date_min)) / 86400000) + 1;
+    stats.push([fmt(days), `days tracked (${(days / 365.25).toFixed(1)} years)`]);
+  }
+  stats.push([fmt(k.total_activities), "activities"]);
+  if (k.date_min) stats.push([new Date(utc(k.date_min)).toLocaleDateString("en-US",
+    { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }), "first activity"]);
+  $("subtitle").replaceChildren(...stats.map(([v, l]) => {
+    const d = document.createElement("div");
+    const a = document.createElement("div"); a.className = "v"; a.textContent = v;
+    const b = document.createElement("div"); b.className = "k"; b.textContent = l;
+    d.append(a, b); return d;
+  }));
 
   // Most recent hand-entered race (e.g. an Ironman) shown in the header.
   const race = latestRace();
