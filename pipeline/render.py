@@ -370,96 +370,114 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
 <style>
-  :root{--bg:#f4f6f9;--card:#fff;--line:#e2e6ec;--txt:#0d1b2a;--muted:#5c6b80;--accent:#2f81f7;--accent2:#3fb950;--navy:#16305c;--amz:#ff9900;}
+  /* Plain on purpose: one ink color for text and non-sport charts, and color
+     only where it carries meaning (the sport, same on charts and map). */
+  :root{--bg:#f7f7f5;--card:#fff;--line:#e4e4df;--txt:#1f1f1c;--muted:#6b6b65;--link:#1f5f99;
+        --run:#2f6b4f;--bike:#c8692a;--display:"Barlow Condensed","Arial Narrow",sans-serif;}
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 'Amazon Ember','Segoe UI',Roboto,Helvetica,Arial,sans-serif}
-  .wrap{max-width:1100px;margin:0 auto;padding:24px 16px 64px}
-  header{margin-bottom:8px}
-  header h1{margin:0;font-size:42px;font-weight:800;line-height:1.05;letter-spacing:-1px;
-            background:linear-gradient(90deg,#16305c 0%,#2f81f7 60%,#6b3fa0 100%);
-            -webkit-background-clip:text;background-clip:text;color:transparent}
-  header h1::after{content:"";display:block;width:72px;height:5px;margin-top:12px;border-radius:3px;
-                   background:linear-gradient(90deg,#ff9900,#6b3fa0);-webkit-background-clip:border-box;background-clip:border-box}
-  header p{margin:14px 0 0;color:var(--muted);font-size:15px;font-weight:500}
-  .grid{display:grid;gap:20px}
-  .kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:24px 0}
+  body{margin:0;background:var(--bg);color:var(--txt);
+       font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       font-variant-numeric:tabular-nums}
+  .wrap{max-width:1100px;margin:0 auto;padding:8px 20px 64px}
+  .hero{background:#1f1f1c;color:#fff}
+  .hero .in{max-width:1100px;margin:0 auto;padding:30px 20px 26px;display:flex;flex-wrap:wrap;
+            justify-content:space-between;align-items:flex-end;gap:16px}
+  .hero h1{margin:0;font-family:var(--display);font-size:46px;font-weight:700;line-height:1;letter-spacing:.2px}
+  .hero p{margin:8px 0 0;color:#b8b8b0;font-size:14px}
+  .hero a{color:#9cc3ea}
+  .hero .race-now{text-align:right}
+  .hero .race-now .t{font-family:var(--display);font-size:40px;font-weight:700;line-height:1;color:#fff}
+  .hero .race-now .k{color:#b8b8b0;font-size:13px;margin-bottom:4px}
+  .hero .race-now .k b{color:var(--bike);font-weight:600}
+  .grid{display:grid;gap:16px}
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:0 0 16px}
   .cards{grid-template-columns:repeat(auto-fit,minmax(440px,1fr))}
-  .card{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:12px;padding:18px;box-shadow:0 1px 3px rgba(13,27,42,.08)}
-  .card.c-blue{border-top-color:#2f81f7}
-  .card.c-orange{border-top-color:#ff9900}
-  .card.c-purple{border-top-color:#6b3fa0}
-  .card.c-red{border-top-color:#c0392b}
-  .card.c-teal{border-top-color:#0aa3b0}
-  .card.c-green{border-top-color:#0a7d33}
-  .card.c-pink{border-top-color:#c2478a}
-  .kpi{text-align:center;border:1.5px solid var(--navy);border-top:1.5px solid var(--navy)}
-  .kpi .n{font-size:26px;font-weight:800;color:var(--navy)}
-  .kpi .l{color:var(--navy);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
-  .kpi .s{color:var(--muted);font-size:12px;margin-top:2px}
-  h2{font-size:15px;margin:0 0 12px;color:var(--navy);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px 20px}
+  .kpi{text-align:center;padding:14px 12px}
+  .kpi .l{color:var(--muted);font-size:13px}
+  .kpi .n{font-family:var(--display);font-size:32px;font-weight:700;line-height:1.1;margin-top:2px;white-space:nowrap}
+  .kpi .n small{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:14px;font-weight:500;color:var(--muted);margin-left:3px}
+  .kpi .s{color:var(--muted);font-size:12px}
+  h2{font-size:16px;margin:0 0 12px;font-weight:600}
+  h2 .aside{font-weight:400;color:var(--muted);font-size:14px}
+  .label{font-size:14px;font-weight:600;margin:28px 0 10px}
   canvas{max-height:300px}
-  .race{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-  .race .n{font-size:20px;font-weight:800;color:#0a7d33}
-  .race .l{color:var(--muted);font-size:12px}
-  .chat{margin-top:24px}
-  .chatlog{min-height:60px;max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
-  .msg{padding:10px 12px;border-radius:10px;max-width:85%;white-space:pre-wrap}
-  .msg.you{align-self:flex-end;background:var(--accent);color:#fff}
-  .msg.bot{align-self:flex-start;background:#eef1f5;border:1px solid var(--line)}
-  .msg.sys{align-self:center;color:var(--muted);font-size:13px;background:none}
+  .race{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 16px}
+  .race .n{font-family:var(--display);font-size:28px;font-weight:700;line-height:1.1}
+  .race .l{color:var(--muted);font-size:13px}
+  .race .featured{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:14px 48px;
+                  border-left:3px solid var(--bike);padding:2px 0 2px 14px;margin-bottom:4px}
+  .race .featured .n{font-size:44px}
+  .race .featured .head .l:first-of-type{color:var(--txt);font-weight:600}
+  .race .splits{display:flex;flex-wrap:wrap;gap:10px 32px}
+  .race .splits .sv{font-family:var(--display);font-size:26px;font-weight:700;line-height:1.1}
+  .chat{margin-top:16px}
+  .chatlog{min-height:40px;max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+  .msg{max-width:85%;white-space:pre-wrap}
+  .msg.you{align-self:flex-end;background:#efefeb;padding:8px 12px;border-radius:6px}
+  .msg.bot{align-self:flex-start;border-left:2px solid var(--line);padding:2px 12px}
+  .msg.sys{color:var(--muted);font-size:14px}
   .chatform{display:flex;gap:8px}
-  .chatform input{flex:1;background:#fff;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:10px 12px;font-size:14px}
-  .chatform button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:600;cursor:pointer}
+  .chatform input{flex:1;background:#fff;border:1px solid var(--line);border-radius:6px;color:var(--txt);padding:10px 12px;font:inherit;font-size:14px}
+  .chatform button{background:var(--txt);color:#fff;border:0;border-radius:6px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
   .chatform button:disabled{opacity:.5;cursor:default}
   footer{color:var(--muted);font-size:12px;margin-top:32px;text-align:center}
-  a{color:var(--accent)}
+  a{color:var(--link)}
 </style>
 </head>
 <body>
+<header class="hero">
+  <div class="in">
+    <div>
+      <h1>Garmin Fitness Dashboard</h1>
+      <p id="subtitle"></p>
+      <p style="margin-top:4px"><a href="https://github.com/__GH_REPO__" target="_blank" rel="noopener">View source on GitHub &rarr;</a></p>
+    </div>
+    <div class="race-now" id="raceNow" hidden></div>
+  </div>
+</header>
 <div class="wrap">
-  <header>
-    <h1>Garmin Fitness Dashboard</h1>
-    <p id="subtitle"></p>
-    <p style="margin:6px 0 0"><a href="https://github.com/__GH_REPO__" target="_blank" rel="noopener">View source on GitHub &rarr;</a></p>
-  </header>
 
-  <h2 style="margin:24px 0 10px">Lifetime <span id="lifetimeSince" style="text-transform:none;font-weight:400;color:var(--muted);font-size:13px"></span></h2>
-  <section class="grid kpis" id="kpis" style="margin-top:0"></section>
+  <div class="label">Lifetime totals <span id="lifetimeSince" style="font-weight:400;color:var(--muted)"></span></div>
+  <section class="grid kpis" id="kpis"></section>
 
-  <section class="card c-orange" id="commentaryCard" style="margin-bottom:20px">
-    <h2>Last Full Week</h2>
-    <p id="commentary" style="margin:0;color:var(--txt);font-size:15px"></p>
+  <section class="card" id="commentaryCard" style="margin-bottom:16px">
+    <h2>Last week</h2>
+    <p id="commentary" style="margin:0"></p>
   </section>
 
   <section class="grid cards">
-    <div class="card c-blue"><h2>Monthly Training Hours</h2><canvas id="hoursChart"></canvas></div>
-    <div class="card c-orange"><h2>Avg Daily Steps by Month</h2><canvas id="stepsChart"></canvas></div>
-    <div class="card c-green"><h2>Miles Run by Month</h2><canvas id="runChart"></canvas></div>
-    <div class="card c-teal"><h2>Miles Biked by Month</h2><canvas id="bikeChart"></canvas></div>
-    <div class="card c-purple"><h2>Avg Sleep by Month (h)</h2><canvas id="sleepChart"></canvas></div>
-    <div class="card c-red"><h2>Resting &amp; Max HR by Month</h2><canvas id="hrChart"></canvas></div>
+    <div class="card"><h2>Training hours per month</h2><canvas id="hoursChart"></canvas></div>
+    <div class="card"><h2>Average daily steps</h2><canvas id="stepsChart"></canvas></div>
+    <div class="card"><h2>Miles run per month</h2><canvas id="runChart"></canvas></div>
+    <div class="card"><h2>Miles biked per month</h2><canvas id="bikeChart"></canvas></div>
+    <div class="card"><h2>Average sleep per night <span class="aside">hours</span></h2><canvas id="sleepChart"></canvas></div>
+    <div class="card"><h2>Resting and max heart rate <span class="aside">bpm</span></h2><canvas id="hrChart"></canvas></div>
   </section>
 
-  <section class="card c-pink" style="margin-top:20px" id="mapCard">
-    <h2>Where I've Trained <span id="mapCount" style="text-transform:none;font-weight:400"></span></h2>
-    <div id="map" style="height:440px;border-radius:8px"></div>
-    <div id="mapLegend" style="display:flex;flex-wrap:wrap;gap:14px;margin-top:8px;font-size:12px;color:var(--muted)"></div>
-    <div id="mapNote" style="color:var(--muted);font-size:12px;margin-top:8px"></div>
+  <section class="card" style="margin-top:16px" id="mapCard">
+    <h2>Where I've trained <span class="aside" id="mapCount"></span></h2>
+    <div id="map" style="height:440px;border-radius:4px"></div>
+    <div id="mapLegend" style="display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--muted)"></div>
+    <div id="mapNote" style="color:var(--muted);font-size:13px;margin-top:6px"></div>
   </section>
 
-  <section class="card c-green" style="margin-top:20px">
-    <h2>Personal Records</h2>
+  <section class="card" style="margin-top:16px">
+    <h2>Personal records</h2>
     <div class="race" id="records"></div>
   </section>
 
-  <section class="card c-purple chat">
+  <section class="card chat">
     <h2>Ask about my training</h2>
     <div class="chatlog" id="chatlog">
-      <div class="msg sys">Ask a question about the training data — e.g. "what's my biggest training month?" or "how have my steps trended?"</div>
+      <div class="msg sys">Try "What was my biggest training month?" or "How have my steps changed this year?"</div>
     </div>
     <form class="chatform" id="chatform">
-      <input id="q" placeholder="Ask about the data..." autocomplete="off">
+      <input id="q" placeholder="Ask a question" autocomplete="off">
       <button type="submit" id="send">Ask</button>
     </form>
   </section>
@@ -482,13 +500,16 @@ const CARTO_KEY = __CARTO_KEY_JSON__;
 
 
 APP_JS = r"""
-Chart.defaults.color = "#5c6b80";
-Chart.defaults.borderColor = "#e2e6ec";
-Chart.defaults.font.family = "'Amazon Ember','Segoe UI',Roboto,sans-serif";
+Chart.defaults.color = "#6b6b65";
+Chart.defaults.borderColor = "#ecece8";
+Chart.defaults.font.family = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif";
 const $ = id => document.getElementById(id);
 const fmt = n => (n == null ? "\u2013" : Number(n).toLocaleString());
-const BLUE = "#2f81f7", GREEN = "#0a7d33", ORANGE = "#ff9900", TEAL = "#0aa3b0", PURPLE = "#6b3fa0";
-const PIE = ["#2f81f7", "#0a7d33", "#ff9900", "#6b3fa0", "#0aa3b0", "#c2478a", "#c0392b", "#b8860b"];
+const fmtInt = n => (n == null ? "\u2013" : Math.round(Number(n)).toLocaleString());
+// Color means sport, and only sport: the run and bike charts use the same
+// colors as the map. Everything else is ink.
+const INK = "#2b2b28", INK_LIGHT = "#a8a8a0";
+const RUN = "#2f6b4f", BIKE = "#c8692a", SWIM = "#3a6ea5", HIKE = "#8a7350", OTHER = "#8c8c86";
 const noLegend = { maintainAspectRatio: false, plugins: { legend: { display: false } } };
 
 function usDate(iso) {
@@ -502,27 +523,67 @@ function subtitle() {
   $("subtitle").textContent = `${fmt(k.total_activities)} activities \u00b7 ${usDate(k.date_min)} \u2192 ${usDate(k.date_max)}`;
   const since = $("lifetimeSince");
   if (since && k.date_min) since.textContent = `(since ${usDate(k.date_min)})`;
+
+  // Most recent hand-entered race (e.g. an Ironman) shown in the header.
+  const race = latestRace();
+  const el = $("raceNow");
+  if (race && el) {
+    const k2 = document.createElement("div"); k2.className = "k";
+    const b = document.createElement("b"); b.textContent = race.label;
+    k2.append("Latest race: ", b, " \u00b7 " + usDate(race.date));
+    const t = document.createElement("div"); t.className = "t"; t.textContent = race.value;
+    el.append(k2, t); el.hidden = false;
+  }
 }
+
+function latestRace() {
+  return (DATA.manual_records || []).filter(m => m.date && m.value)
+    .sort((a, b) => b.date.localeCompare(a.date))[0];
+}
+
+// Dashed vertical line + label at each race month on the training charts.
+const raceMarkers = {
+  id: "raceMarkers",
+  afterDatasetsDraw(chart) {
+    const { ctx, chartArea: area, scales: { x } } = chart;
+    (DATA.manual_records || []).filter(m => m.date).forEach(m => {
+      const i = chart.data.labels.indexOf(m.date.slice(0, 7));
+      if (i < 0) return;
+      const px = x.getPixelForValue(i);
+      const right = px > area.right - 120;
+      ctx.save();
+      ctx.strokeStyle = INK; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(px, area.top + 16); ctx.lineTo(px, area.bottom); ctx.stroke();
+      ctx.setLineDash([]); ctx.fillStyle = INK; ctx.textAlign = right ? "right" : "left";
+      ctx.font = "600 12px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif";
+      ctx.fillText(m.label, px + (right ? -5 : 5), area.top + 11);
+      ctx.restore();
+    });
+  },
+};
 
 function kpis() {
   const k = DATA.kpis;
+  const unit = u => `<small>${u}</small>`;
   const tiles = [
-    ["Biking distance", fmt(k.bike_distance_mi) + " mi", ""],
-    ["Running distance", fmt(k.run_distance_mi) + " mi", ""],
-    ["Moving time", fmt(k.total_move_hours) + " h", "all sports"],
-    ["Total steps", fmt(k.total_steps), ""],
-    ["Total floors", fmt(k.total_floors), ""],
-    ["Calories burned", fmt(k.total_calories), "in workouts"],
+    ["Biked", fmtInt(k.bike_distance_mi) + unit("mi"), "", BIKE],
+    ["Ran", fmtInt(k.run_distance_mi) + unit("mi"), "", RUN],
+    ["Moving time", (k.total_move_hours == null ? "\u2013" : (k.total_move_hours / 24).toFixed(1)) + unit("days"),
+     fmtInt(k.total_move_hours) + " hours, all sports"],
+    ["Steps", fmtInt(k.total_steps), ""],
+    ["Floors climbed", fmtInt(k.total_floors), ""],
+    ["Calories", fmtInt(k.total_calories), "in workouts"],
   ];
-  $("kpis").innerHTML = tiles.map(([l, n, s]) =>
-    `<div class="card kpi"><div class="l">${l}</div><div class="n">${n}</div><div class="s">${s}</div></div>`
+  $("kpis").innerHTML = tiles.map(([l, n, s, c]) =>
+    `<div class="card kpi"><div class="l">${l}</div><div class="n"${c ? ` style="color:${c}"` : ""}>${n}</div>` +
+    `<div class="s">${s}</div></div>`
   ).join("");
 }
 
 function charts() {
   // x labels are "YYYY-MM"; show compact MM/YY ticks, auto-skipping to fit.
   const monthX = () => ({
-    grid: { display: true },
+    grid: { display: false },
     ticks: {
       maxRotation: 0, autoSkip: true, maxTicksLimit: 16, font: { size: 10 },
       callback: function (v) { const l = String(this.getLabelForValue(v)); return l.slice(5, 7) + "/" + l.slice(2, 4); },
@@ -536,30 +597,32 @@ function charts() {
     plugins: { legend: legend, tooltip: { mode: "index", intersect: false } },
     scales: { x: monthX() },
   });
-  const bar = (id, series, color) => new Chart($(id), {
+  const bar = (id, series, color, markRaces) => new Chart($(id), {
     type: "bar",
-    data: { labels: series.labels, datasets: [{ data: series.values, backgroundColor: color }] },
+    data: { labels: series.labels, datasets: [{ data: series.values, backgroundColor: color, borderRadius: 1 }] },
     options: opts({ display: false }),
+    plugins: markRaces ? [raceMarkers] : [],
   });
-  bar("hoursChart", DATA.monthly_hours, BLUE);
-  bar("stepsChart", DATA.monthly_steps, ORANGE);
-  bar("runChart", DATA.monthly_run, GREEN);
-  bar("bikeChart", DATA.monthly_bike, TEAL);
+  bar("hoursChart", DATA.monthly_hours, INK, true);
+  bar("stepsChart", DATA.monthly_steps, INK_LIGHT, false);
+  bar("runChart", DATA.monthly_run, RUN, true);
+  bar("bikeChart", DATA.monthly_bike, BIKE, true);
 
+  const line = (data, color, label) => ({ label, data, borderColor: color, borderWidth: 2,
+    backgroundColor: "transparent", tension: .2, pointRadius: 0, pointHoverRadius: 4, spanGaps: true });
   new Chart($("sleepChart"), {
     type: "line",
-    data: { labels: DATA.monthly_sleep.labels,
-            datasets: [{ data: DATA.monthly_sleep.values, borderColor: PURPLE, backgroundColor: "transparent", tension: .3, pointRadius: 0, pointHoverRadius: 4 }] },
+    data: { labels: DATA.monthly_sleep.labels, datasets: [line(DATA.monthly_sleep.values, INK)] },
     options: opts({ display: false }),
   });
 
   new Chart($("hrChart"), {
     type: "line",
     data: { labels: DATA.monthly_hr.labels, datasets: [
-      { label: "Resting HR", data: DATA.monthly_hr.resting_hr, borderColor: "#2f81f7", backgroundColor: "transparent", tension: .3, pointRadius: 0, pointHoverRadius: 4, spanGaps: true },
-      { label: "Max HR", data: DATA.monthly_hr.max_hr, borderColor: "#c0392b", backgroundColor: "transparent", tension: .3, pointRadius: 0, pointHoverRadius: 4, spanGaps: true },
+      line(DATA.monthly_hr.max_hr, INK_LIGHT, "Max"),
+      line(DATA.monthly_hr.resting_hr, INK, "Resting"),
     ] },
-    options: opts({ display: true, position: "top", labels: { boxWidth: 12, font: { size: 11 } } }),
+    options: opts({ display: true, position: "top", align: "end", labels: { boxWidth: 12, boxHeight: 2, font: { size: 12 } } }),
   });
 }
 
@@ -572,7 +635,8 @@ function commentary() {
 function records() {
   const r = DATA.records || {};
   const items = [];
-  (DATA.manual_records || []).forEach(m => items.push([m.label, m.value, m.date, m.detail]));
+  // Hand-entered races (with splits) render wider, as the featured record.
+  (DATA.manual_records || []).forEach(m => items.push([m.label, m.value, m.date, m.detail, true]));
   ["5K", "10K", "Half", "Marathon"].forEach(k => {
     const pr = r["pr_" + k];
     if (pr) items.push(["Fastest " + k, pr.time, pr.date]);
@@ -580,9 +644,20 @@ function records() {
   if (r.longest_run)   items.push(["Longest run",   fmt(r.longest_run.mi) + " mi",   r.longest_run.date]);
   if (r.longest_ride)  items.push(["Longest ride",  fmt(r.longest_ride.mi) + " mi",  r.longest_ride.date]);
   if (r.most_steps)    items.push(["Most steps (1 day)", fmt(r.most_steps.steps), r.most_steps.date]);
-  $("records").innerHTML = items.map(([l, n, s, d]) =>
+  // A race's detail ("Swim 1:13:40 · T1 14:57 · ...") becomes a row of splits.
+  const splits = d => (d || "").split("\u00b7").map(p => p.trim().split(/\s+(?=\S+$)/))
+    .filter(p => p.length === 2);
+  const featured = ([l, n, s, d]) => {
+    const sp = splits(d);
+    return `<div class="featured"><div class="head"><div class="n">${n}</div><div class="l">${l}</div>` +
+      `<div class="l" style="opacity:.65">${usDate(s)}</div></div>` +
+      (sp.length ? `<div class="splits">` + sp.map(([k, v]) =>
+        `<div><div class="sv">${v}</div><div class="l">${k}</div></div>`).join("") + `</div>`
+        : (d ? `<div class="l">${d}</div>` : "")) + `</div>`;
+  };
+  $("records").innerHTML = items.map(([l, n, s, d, isRace]) => isRace ? featured([l, n, s, d]) :
     `<div><div class="n">${n}</div><div class="l">${l}</div>` +
-    `<div class="l" style="opacity:.65">${s || ""}</div>` +
+    `<div class="l" style="opacity:.65">${usDate(s)}</div>` +
     (d ? `<div class="l" style="opacity:.65;margin-top:3px">${d}</div>` : "") +
     `</div>`
   ).join("") || "<div class='l'>no records</div>";
@@ -625,10 +700,10 @@ document.getElementById("chatform").addEventListener("submit", ev => {
 
 // ---- Route map (Leaflet + CARTO light tiles, Canvas renderer) -------------
 const SPORT_COLORS = {
-  running: "#0a7d33", treadmill_running: "#0a7d33", trail_running: "#0a7d33",
-  cycling: "#ff9900", road_biking: "#ff9900", gravel_cycling: "#ff9900", mountain_biking: "#ff9900",
-  lap_swimming: "#2f81f7", open_water_swimming: "#2f81f7",
-  hiking: "#6b3fa0", walking: "#6b3fa0",
+  running: RUN, treadmill_running: RUN, trail_running: RUN,
+  cycling: BIKE, road_biking: BIKE, gravel_cycling: BIKE, mountain_biking: BIKE,
+  lap_swimming: SWIM, open_water_swimming: SWIM,
+  hiking: HIKE, walking: HIKE,
 };
 
 async function drawMap() {
@@ -677,7 +752,7 @@ async function drawMap() {
   const prettySport = s => (s || "activity").replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
   data.routes.forEach(r => {
     if (!r.coords || r.coords.length < 2) return;
-    const color = SPORT_COLORS[r.sport] || "#5c6b80";
+    const color = SPORT_COLORS[r.sport] || OTHER;
     const label = [r.loc, prettySport(r.sport), r.date].filter(Boolean).join(" \u00b7 ");
     L.polyline(r.coords, { color, weight: 3, opacity: 0.85 }).addTo(map).bindTooltip(label, { sticky: true });
     L.circleMarker(r.coords[0], { radius: 3, weight: 0, fillColor: color, fillOpacity: 0.8 })
@@ -686,8 +761,8 @@ async function drawMap() {
   });
 
   // Color legend rendered UNDER the map (not overlaid) so it never covers it.
-  const legendItems = [["Running", "#0a7d33"], ["Cycling", "#ff9900"], ["Swimming", "#2f81f7"],
-                       ["Hiking / Walking", "#6b3fa0"], ["Other", "#5c6b80"]];
+  const legendItems = [["Running", RUN], ["Cycling", BIKE], ["Swimming", SWIM],
+                       ["Hiking and walking", HIKE], ["Other", OTHER]];
   $("mapLegend").innerHTML = legendItems.map(([lbl, c]) =>
     `<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:11px;height:11px;` +
     `border-radius:50%;background:${c};display:inline-block"></span>${lbl}</span>`).join("");
@@ -699,8 +774,8 @@ async function drawMap() {
   else map.setView(data.center || [20, 0], 2);
   requestAnimationFrame(() => requestAnimationFrame(() => map.invalidateSize()));
   setTimeout(() => map.invalidateSize(), 400);
-  $("mapCount").textContent = "(" + data.routes.length + " GPS activities)";
-  $("mapNote").textContent = "Each dot marks where an activity started \u2014 hover a dot or line for the sport and date. Colors show the sport (see legend). Double-click to zoom in, or scroll / use +/-.";
+  $("mapCount").textContent = fmt(data.routes.length) + " GPS activities";
+  $("mapNote").textContent = "Each dot is where an activity started. Hover for the sport and date, and double-click or scroll to zoom.";
 }
 
 // Run each section independently so a failure in one never blanks the others.
