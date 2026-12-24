@@ -409,14 +409,18 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   h2 .aside{font-weight:400;color:var(--muted);font-size:14px}
   .label{font-size:14px;font-weight:600;margin:28px 0 10px}
   canvas{max-height:300px}
-  .race{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 16px}
+  .race{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 16px}
+  @media (max-width:640px){.race{grid-template-columns:repeat(2,1fr)}}
   .race .n{font-family:var(--display);font-size:28px;font-weight:700;line-height:1.1}
   .race .l{color:var(--muted);font-size:13px}
-  .race .featured{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:14px 48px;
-                  border-left:3px solid var(--bike);padding:2px 0 2px 14px;margin-bottom:4px}
-  .race .featured .n{font-size:44px}
-  .race .featured .head .l:first-of-type{color:var(--txt);font-weight:600}
-  .race .splits{display:flex;flex-wrap:wrap;gap:10px 32px}
+  /* A race: name + date on top, then the total and its splits on one baseline,
+     set apart from the PR grid by a rule, left edge flush with the grid. */
+  .race .featured{grid-column:1/-1;padding-bottom:20px;border-bottom:1px solid var(--line)}
+  .race .featured .k{font-size:13px;color:var(--muted);margin-bottom:2px}
+  .race .featured .k b{color:var(--bike);font-weight:600}
+  .race .featured .row{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 44px}
+  .race .featured .n{font-size:48px;line-height:1}
+  .race .splits{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 32px}
   .race .splits .sv{font-family:var(--display);font-size:26px;font-weight:700;line-height:1.1}
   .chat{margin-top:16px}
   .chatlog{min-height:40px;max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
@@ -667,11 +671,11 @@ function records() {
     .filter(p => p.length === 2);
   const featured = ([l, n, s, d]) => {
     const sp = splits(d);
-    return `<div class="featured"><div class="head"><div class="n">${n}</div><div class="l">${l}</div>` +
-      `<div class="l" style="opacity:.65">${usDate(s)}</div></div>` +
-      (sp.length ? `<div class="splits">` + sp.map(([k, v]) =>
-        `<div><div class="sv">${v}</div><div class="l">${k}</div></div>`).join("") + `</div>`
-        : (d ? `<div class="l">${d}</div>` : "")) + `</div>`;
+    const splitHtml = sp.length ? `<div class="splits">` + sp.map(([k, v]) =>
+      `<div><div class="sv">${v}</div><div class="l">${k}</div></div>`).join("") + `</div>` : "";
+    return `<div class="featured"><div class="k"><b>${l}</b>${s ? " \u00b7 " + usDate(s) : ""}</div>` +
+      `<div class="row"><div class="n">${n}</div>${splitHtml}</div>` +
+      (!sp.length && d ? `<div class="l">${d}</div>` : "") + `</div>`;
   };
   $("records").innerHTML = items.map(([l, n, s, d, isRace]) => isRace ? featured([l, n, s, d]) :
     `<div><div class="n">${n}</div><div class="l">${l}</div>` +
