@@ -397,7 +397,11 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   .hero .race-now .k{color:#b8b8b0;font-size:13px;margin-bottom:4px}
   .hero .race-now .k b{color:var(--bike);font-weight:600}
   .grid{display:grid;gap:16px}
-  .kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:0 0 16px}
+  /* Spacing: 24px between sections, 16px between cards inside a section, so
+     the chart cards read as one group and each section stands on its own. */
+  .wrap > * + *{margin-top:24px}
+  .wrap > .label + .kpis{margin-top:12px}
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
   .cards{grid-template-columns:repeat(auto-fit,minmax(440px,1fr))}
   .card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px 20px}
   .kpi{text-align:center;padding:14px 12px}
@@ -407,22 +411,23 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   .kpi .s{color:var(--muted);font-size:12px}
   h2{font-size:16px;margin:0 0 12px;font-weight:600}
   h2 .aside{font-weight:400;color:var(--muted);font-size:14px}
-  .label{font-size:14px;font-weight:600;margin:28px 0 10px}
+  .label{font-size:14px;font-weight:600;margin:24px 0 0}
   canvas{max-height:300px}
-  .race{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 16px}
+  /* One 7-column grid for the whole card: the race row is its time (2 columns)
+     plus 5 splits, and the 7 PRs fill the row below, so no column is left
+     empty. Rows align on the number baseline. */
+  .race{display:grid;grid-template-columns:repeat(7,1fr);gap:22px 16px;align-items:baseline}
+  @media (max-width:980px){.race{grid-template-columns:repeat(4,1fr)}}
   @media (max-width:640px){.race{grid-template-columns:repeat(2,1fr)}}
   .race .n{font-family:var(--display);font-size:28px;font-weight:700;line-height:1.1}
   .race .l{color:var(--muted);font-size:13px}
-  /* A race: name + date on top, then the total and its splits on one baseline,
-     set apart from the PR grid by a rule, left edge flush with the grid. */
-  .race .featured{grid-column:1/-1;padding-bottom:20px;border-bottom:1px solid var(--line)}
-  .race .featured .k{font-size:13px;color:var(--muted);margin-bottom:2px}
-  .race .featured .k b{color:var(--bike);font-weight:600}
-  .race .featured .row{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 44px}
-  .race .featured .n{font-size:48px;line-height:1}
-  .race .splits{display:flex;flex-wrap:wrap;align-items:baseline;gap:10px 32px}
-  .race .splits .sv{font-family:var(--display);font-size:26px;font-weight:700;line-height:1.1}
-  .chat{margin-top:16px}
+  .race .race-name{grid-column:1/-1;font-size:13px;color:var(--muted);margin-bottom:-14px}
+  .race .race-name b{color:var(--bike);font-weight:600}
+  .race .big{grid-column:span 2}
+  .race .big .n{font-size:48px;line-height:1}
+  .race .sv{font-family:var(--display);font-size:26px;font-weight:700;line-height:1.1}
+  .race .rule{grid-column:1/-1;border-top:1px solid var(--line);margin:-4px 0}
+
   .chatlog{min-height:40px;max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
   .msg{max-width:85%;white-space:pre-wrap}
   .msg.you{align-self:flex-end;background:#efefeb;padding:8px 12px;border-radius:6px}
@@ -432,7 +437,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   .chatform input{flex:1;background:#fff;border:1px solid var(--line);border-radius:6px;color:var(--txt);padding:10px 12px;font:inherit;font-size:14px}
   .chatform button{background:var(--txt);color:#fff;border:0;border-radius:6px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
   .chatform button:disabled{opacity:.5;cursor:default}
-  footer{color:var(--muted);font-size:12px;margin-top:32px;text-align:center}
+  .wrap > footer{color:var(--muted);font-size:12px;margin-top:40px;text-align:center}
   a{color:var(--link)}
 </style>
 </head>
@@ -452,7 +457,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   <div class="label">Lifetime totals</div>
   <section class="grid kpis" id="kpis"></section>
 
-  <section class="card" id="commentaryCard" style="margin-bottom:16px">
+  <section class="card" id="commentaryCard">
     <h2>Last week</h2>
     <p id="commentary" style="margin:0"></p>
   </section>
@@ -466,14 +471,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     <div class="card"><h2>Resting and max heart rate <span class="aside">bpm</span></h2><canvas id="hrChart"></canvas></div>
   </section>
 
-  <section class="card" style="margin-top:16px" id="mapCard">
+  <section class="card" id="mapCard">
     <h2>Where I've trained <span class="aside" id="mapCount"></span></h2>
     <div id="map" style="height:440px;border-radius:4px"></div>
     <div id="mapLegend" style="display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--muted)"></div>
     <div id="mapNote" style="color:var(--muted);font-size:13px;margin-top:6px"></div>
   </section>
 
-  <section class="card" style="margin-top:16px">
+  <section class="card">
     <h2>Personal records</h2>
     <div class="race" id="records"></div>
   </section>
@@ -590,15 +595,16 @@ function kpis() {
   const tiles = [
     ["Biked", fmtInt(k.bike_distance_mi) + unit("mi"), "", BIKE],
     ["Ran", fmtInt(k.run_distance_mi) + unit("mi"), "", RUN],
-    ["Moving time", (k.total_move_hours == null ? "\u2013" : (k.total_move_hours / 24).toFixed(1)) + unit("days"),
-     fmtInt(k.total_move_hours) + " hours, all sports"],
+    // One line of label + one number per box, so all six are the same height
+    // with no empty band at the bottom.
+    ["Moving time", (k.total_move_hours == null ? "\u2013" : (k.total_move_hours / 24).toFixed(1)) + unit("days"), ""],
     ["Steps", fmtInt(k.total_steps), ""],
     ["Floors climbed", fmtInt(k.total_floors), ""],
-    ["Calories", fmtInt(k.total_calories), "in workouts"],
+    ["Workout calories", fmtInt(k.total_calories), ""],
   ];
   $("kpis").innerHTML = tiles.map(([l, n, s, c]) =>
     `<div class="card kpi"><div class="l">${l}</div><div class="n"${c ? ` style="color:${c}"` : ""}>${n}</div>` +
-    `<div class="s">${s}</div></div>`
+    (s ? `<div class="s">${s}</div>` : "") + `</div>`
   ).join("");
 }
 
@@ -657,7 +663,7 @@ function commentary() {
 function records() {
   const r = DATA.records || {};
   const items = [];
-  // Hand-entered races (with splits) render wider, as the featured record.
+  // Hand-entered races (with splits) get their own row above the PRs.
   (DATA.manual_records || []).forEach(m => items.push([m.label, m.value, m.date, m.detail, true]));
   ["5K", "10K", "Half", "Marathon"].forEach(k => {
     const pr = r["pr_" + k];
@@ -669,13 +675,15 @@ function records() {
   // A race's detail ("Swim 1:13:40 · T1 14:57 · ...") becomes a row of splits.
   const splits = d => (d || "").split("\u00b7").map(p => p.trim().split(/\s+(?=\S+$)/))
     .filter(p => p.length === 2);
+  // Race cells go straight into the records grid: name row, then the time
+  // (2 columns) and one cell per split, then a divider row.
   const featured = ([l, n, s, d]) => {
     const sp = splits(d);
-    const splitHtml = sp.length ? `<div class="splits">` + sp.map(([k, v]) =>
-      `<div><div class="sv">${v}</div><div class="l">${k}</div></div>`).join("") + `</div>` : "";
-    return `<div class="featured"><div class="k"><b>${l}</b>${s ? " \u00b7 " + usDate(s) : ""}</div>` +
-      `<div class="row"><div class="n">${n}</div>${splitHtml}</div>` +
-      (!sp.length && d ? `<div class="l">${d}</div>` : "") + `</div>`;
+    return `<div class="race-name"><b>${l}</b>${s ? " \u00b7 " + usDate(s) : ""}</div>` +
+      `<div class="big"><div class="n">${n}</div></div>` +
+      sp.map(([k, v]) => `<div><div class="sv">${v}</div><div class="l">${k}</div></div>`).join("") +
+      (!sp.length && d ? `<div style="grid-column:span 5"><div class="l">${d}</div></div>` : "") +
+      `<div class="rule"></div>`;
   };
   $("records").innerHTML = items.map(([l, n, s, d, isRace]) => isRace ? featured([l, n, s, d]) :
     `<div><div class="n">${n}</div><div class="l">${l}</div>` +
